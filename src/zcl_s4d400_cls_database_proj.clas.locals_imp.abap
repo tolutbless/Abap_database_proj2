@@ -7,6 +7,7 @@ CLASS lcl_connection DEFINITION.
   PUBLIC SECTION.
 
     CLASS-DATA conn_counter TYPE i READ-ONLY.
+    CLASS-METHODS class_constructor.
 
 *    METHODS set_attributes
 *      IMPORTING
@@ -45,9 +46,28 @@ CLASS lcl_connection DEFINITION.
 
      DATA details TYPE st_details.
 
+    TYPES:
+      BEGIN OF st_airport,
+        AirportId TYPE /dmo/airport_id,
+        Name      TYPE /dmo/airport_name,
+      END OF st_airport.
+
+     TYPES tt_airports TYPE STANDARD TABLE OF st_airport
+                           WITH NON-UNIQUE DEFAULT KEY.
+
+     CLASS-DATA airports TYPE tt_airports.
+
 ENDCLASS.
 
 CLASS lcl_connection IMPLEMENTATION.
+
+  METHOD class_constructor.
+
+   SELECT FROM /DMO/I_Airport
+          FIELDS AirportID, Name
+            INTO TABLE @airports.
+
+  ENDMETHOD.
 
   METHOD constructor.
 
@@ -85,6 +105,9 @@ CLASS lcl_connection IMPLEMENTATION.
 
   METHOD get_output.
 
+     DATA(departure)   = airports[ airportID = details-departureairport   ].
+     DATA(destination) = airports[ airportID = details-destinationairport ].
+
 *    APPEND |------------------------------|               TO r_output.
 *    APPEND |Carrier:     { carrier_id    }|               TO r_output.
 *    APPEND |Carrier:     { carrier_id } { carrier_name }| TO r_output.
@@ -101,6 +124,10 @@ CLASS lcl_connection IMPLEMENTATION.
        r_output.
     APPEND |Destination: { details-destinationairport   }|       TO
        r_output.
+    APPEND |Departure:   { details-departureairport   } { departure-name   }| TO
+        r_output.
+    APPEND |Destination: { details-destinationairport } { destination-name }| TO
+        r_output.
 
   ENDMETHOD.
 
